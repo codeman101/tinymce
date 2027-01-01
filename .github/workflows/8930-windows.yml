@@ -1,0 +1,27 @@
+name: Edge UI Automation test for 8930
+on:
+  push:
+    branches: [test/8930-edge-uia]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'codeman101/tinymce'
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/8930
+      - name: Verify and unpack published TinyMCE 8.12.0
+        working-directory: .github/8930
+        run: |
+          Invoke-WebRequest https://registry.npmjs.org/tinymce/-/tinymce-8.12.0.tgz -OutFile dist.tgz
+          if ((Get-FileHash dist.tgz -Algorithm SHA512).Hash -ne '04a0a2f5fa2ffb9572d69ab123dd1532b2df2c1ba07dbf844a6e9136e4f782b7f2b69e80f34cedacda5e8f6f54975ae390235b14cc1b920a62349d41da19f00e') {throw 'Bad hash'}
+          tar -xf dist.tgz
+          Copy-Item index.html package
+      - name: Inspect stock dialog, native reference, and CSS comparison
+        shell: powershell
+        working-directory: .github/8930
+        run: .\inspect.ps1

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>8930-start</title>
+<script src="./tinymce.min.js"></script>
+<textarea id="editor"></textarea>
+<script>
+(async () => {
+ const [ed] = await tinymce.init({ selector:'#editor', plugins:'table', license_key:'gpl', promotion:false });
+ ed.setContent('<table><tbody><tr><td>Example</td></tr></tbody></table>');
+ ed.focus();
+ ed.selection.setCursorLocation(ed.getBody().querySelector('td'),0);
+ ed.execCommand('mceTableProps');
+ const input = document.querySelector('.tox-checkbox__input');
+ const label = input.closest('label');
+ const native = document.createElement('label');
+ native.innerHTML='<input type="checkbox"> Native reference';
+ native.style='display:inline-flex;align-items:center;padding-left:12px;';
+
+ const testStyle=document.createElement('style');
+ testStyle.textContent=`
+   .tox label.tox-checkbox {position:relative}
+   .tox:not([dir=rtl]) label.tox-checkbox input.tox-checkbox__input {
+      left:0;top:0;width:36px;height:36px;opacity:0;z-index:1;margin:0
+   }`;
+ const inspect = (e) => {
+   const {x,y,width,height}=e.getBoundingClientRect();
+   return [x,y,width,height].map(n=>Math.round(n*10)/10);
+ };
+ let phase='';
+ setInterval(async () => {
+   const next=await (await fetch('/phase',{cache:'no-store'})).text();
+   if(!['stock','before','after'].includes(next) || next===phase) return;
+   phase=next;
+   if(phase==='before') label.after(native);
+   if(phase==='after') document.head.appendChild(testStyle);
+   await fetch('/report',{method:'POST',body:JSON.stringify({phase,input:inspect(input),
+     icon:inspect(label.querySelector('.tox-checkbox__icons')),reference:inspect(native.firstChild),
+     viewport:[innerWidth,innerHeight],scale:devicePixelRatio})});
+   document.title='8930-'+phase;
+ },350);
+})().catch(e=>{document.title='8930-failure';console.error(e)});
+</script></html>
